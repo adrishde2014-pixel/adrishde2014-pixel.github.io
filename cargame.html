@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dodge Those Cars! - Car Game</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: linear-gradient(135deg, #87CEEB 0%, #FFB6C1 50%, #98FB98 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: white;
+        }
+        
+        .game-container {
+            display: flex;
+            gap: 2rem;
+            align-items: flex-start;
+        }
+        
+        #gameCanvas {
+            border: 4px solid #3b82f6;
+            background: #2a2a35;
+            cursor: none;
+            box-shadow: 0 0 25px rgba(59, 130, 246, 0.6), 0 0 40px rgba(30, 144, 255, 0.4);
+            border-radius: 10px;
+        }
+        
+        .stats-panel {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 2rem;
+            border-radius: 10px;
+            border: 4px solid #3b82f6;
+            min-width: 200px;
+            box-shadow: 0 0 25px rgba(59, 130, 246, 0.6), 0 0 40px rgba(30, 144, 255, 0.4);
+        }
+        
+        .stat-item {
+            margin-bottom: 1.5rem;
+            font-size: 1.1em;
+        }
+        
+        .stat-label {
+            color: #ffffff;
+            font-weight: bold;
+            font-family: 'Montserrat', sans-serif;
+        }
+        
+        .stat-value {
+            font-size: 2em;
+            color: #fff;
+            margin-top: 0.5rem;
+            font-family: 'Montserrat', sans-serif;
+        }
+        
+        #gameOver {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            padding: 3rem;
+            border-radius: 15px;
+            text-align: center;
+            z-index: 1000;
+            border: 3px solid #ff4444;
+        }
+        
+        #gameOver h1 {
+            font-size: 3em;
+            margin-bottom: 1rem;
+            color: #ff4444;
+            font-family: 'Montserrat', sans-serif;
+        }
+        
+        #gameOver p {
+            font-size: 1.5em;
+            margin: 1rem 0;
+            font-family: 'Montserrat', sans-serif;
+        }
+        
+        #gameOver button {
+            margin-top: 2rem;
+            padding: 1rem 2rem;
+            font-size: 1.2em;
+            background: #2a2a3e;
+            border: 4px solid #3b82f6;
+            border-radius: 20px;
+            cursor: pointer;
+            color: #ffffff;
+            font-weight: 400;
+            font-family: 'Montserrat', sans-serif;
+            transition: all 0.3s;
+            box-shadow: 0 0 25px rgba(59, 130, 246, 0.6), 0 0 40px rgba(30, 144, 255, 0.4);
+        }
+        
+        #gameOver button:hover {
+            background: #00dd77;
+            transform: scale(1.05);
+        }
+        
+        .instructions {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 1rem;
+            border-radius: 5px;
+            font-size: 0.9em;
+            margin-top: 1rem;
+            border: 4px solid #3b82f6;
+            font-family: 'Montserrat', sans-serif;
+            box-shadow: 0 0 25px rgba(59, 130, 246, 0.6);
+        }
+        
+        #startScreen {
+            display: flex;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #87CEEB 0%, #FFB6C1 50%, #98FB98 100%);
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            flex-direction: column;
+        }
+        
+        .logo {
+            font-size: 5em;
+            font-weight: 900;
+            margin-bottom: 1rem;
+            background: linear-gradient(135deg, #FF6B6B, #FF8E72, #FFD93D);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 30px rgba(255, 107, 107, 0.2);
+            letter-spacing: 2px;
+            font-family: 'Montserrat', sans-serif;
+            animation: logoGlow 2s ease-in-out infinite;
+        }
+        
+        @keyframes logoGlow {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        .car-icon {
+            font-size: 8em;
+            margin-bottom: 1rem;
+            animation: carBounce 1.5s ease-in-out infinite;
+        }
+        
+        @keyframes carBounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+        
+        .start-button {
+            padding: 1.5rem 3rem;
+            font-size: 1.5em;
+            background: #2a2a3e;
+            border: 4px solid #3b82f6;
+            border-radius: 25px;
+            cursor: pointer;
+            color: #ffffff;
+            font-weight: 400;
+            font-family: 'Montserrat', sans-serif;
+            transition: all 0.3s;
+            box-shadow: 0 0 25px rgba(59, 130, 246, 0.6), 0 0 40px rgba(30, 144, 255, 0.4), inset 0 0 15px rgba(59, 130, 246, 0.2);
+            margin-top: 2rem;
+        }
+        
+        .start-button:hover {
+            background: #333d52;
+            transform: scale(1.1);
+            box-shadow: 0 0 40px rgba(59, 130, 246, 0.8), inset 0 0 20px rgba(59, 130, 246, 0.3);
+        }
+        
+        .start-button:active {
+            transform: scale(0.95);
+        }
+        
+        .subtitle {
+            font-size: 1.3em;
+            color: #333;
+            margin-top: 1rem;
+            font-style: italic;
+            font-family: 'Montserrat', sans-serif;
+        }
+    </style>
+</head>
+<body>
+    <div id="startScreen">
+        <div class="car-icon">🚗</div>
+        <div class="logo">Dodge Those Cars!</div>
+        <div class="subtitle">Dodge the traffic and survive for as long as you can!</div>
+        <button class="start-button" onclick="startGame()">START GAME</button>
+    </div>
+    
+    <div class="game-container" style="display: none;" id="gameContainer">
+        <div>
+            <canvas id="gameCanvas" width="500" height="600"></canvas>
+            <div class="instructions">
+                <strong>Controls:</strong><br>
+                ← → Arrow Keys or WASD to Move<br>
+                ↑ ↓ Arrow Keys or W/S to Accelerate/Brake<br>
+                <strong>Avoid crashing into the highway barrier!</strong>
+            </div>
+        </div>
+        <div class="stats-panel">
+            <div class="stat-item">
+                <div class="stat-label">SCORE</div>
+                <div class="stat-value" id="score">0</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">HIGH SCORE</div>
+                <div class="stat-value" id="highScore">0</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">LEVEL</div>
+                <div class="stat-value" id="level">1</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">SPEED</div>
+                <div class="stat-value" id="speed">1x</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="gameOver" style="display: none;">
+        <h1>GAME OVER!</h1>
+        <p>Final Score: <span id="finalScore">0</span></p>
+        <p id="newRecord" style="color: #ffff00; display: none;">🎉 NEW HIGH SCORE! 🎉</p>
+        <button onclick="location.reload()">Play Again</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Game variables
+        let score = 0;
+        let highScore = localStorage.getItem('carGameHighScore') || 0;
+        let gameActive = true;
+        let level = 1;
+        let gameSpeed = 2;
+        let spawnRate = 0.02;
+        let distanceTraveled = 0;
+        let pointAccumulator = 0;
+        let hasShieldPower = false;
+        let shieldPowerTimer = 0;
+
+        // Player car
+        const player = {
+            x: canvas.width / 2 - 25,
+            y: canvas.height - 80,
+            width: 50,
+            height: 70,
+            speed: 0,
+            maxSpeed: 8,
+            acceleration: 0.3,
+            friction: 0.95,
+            color: '#FF6B6B'
+        };
+
+        // Enemy cars array
+        let enemies = [];
+        let powerups = [];
+
+        // Key press tracking
+        const keys = {};
+        window.addEventListener('keydown', (e) => {
+            keys[e.key] = true;
+        });
+        window.addEventListener('keyup', (e) => {
+            keys[e.key] = false;
+        });
+
+        // Draw player car
+        function drawPlayerCar() {
+            // Car body
+            ctx.fillStyle = '#E74C3C';
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+            
+            // Car top
+            ctx.fillStyle = '#C0392B';
+            ctx.fillRect(player.x + 8, player.y + 15, player.width - 16, 25);
+            
+            // Front windshield
+            ctx.fillStyle = '#4A90E2';
+            ctx.fillRect(player.x + 10, player.y + 20, player.width - 20, 8);
+            
+            // Rear window
+            ctx.fillStyle = '#4A90E2';
+            ctx.fillRect(player.x + 10, player.y + 38, player.width - 20, 6);
+            
+            // Door line
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(player.x + player.width / 2, player.y + 30);
+            ctx.lineTo(player.x + player.width / 2, player.y + 50);
+            ctx.stroke();
+            
+            // Headlights
+            ctx.fillStyle = '#FFFF99';
+            ctx.beginPath();
+            ctx.arc(player.x + 12, player.y + 55, 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(player.x + 38, player.y + 55, 4, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Bumper
+            ctx.fillStyle = '#000';
+            ctx.fillRect(player.x + 5, player.y + 60, player.width - 10, 5);
+        }
+
+        // Draw enemy car
+        function drawEnemyCar(enemy) {
+            const colors = {
+                car: '#34495E',
+                van: '#5D6D7B',
+                truck: '#2C3E50',
+                bus: '#34495E'
+            };
+            
+            ctx.fillStyle = colors[enemy.type] || '#34495E';
+            ctx.fillRect(enemy.x, enemy.y, enemy.width, enemy.height);
+            
+            // Windows
+            ctx.fillStyle = '#6C93A8';
+            const windowCount = enemy.type === 'bus' ? 4 : 2;
+            const spacing = enemy.width / (windowCount + 1);
+            
+            for (let i = 1; i <= windowCount; i++) {
+                const windowWidth = enemy.width / (windowCount + 1.5);
+                ctx.fillRect(
+                    enemy.x + spacing * i - windowWidth / 2,
+                    enemy.y + 8,
+                    windowWidth - 3,
+                    15
+                );
+            }
+            
+            // Door line (down the middle for regular cars)
+            if (enemy.type === 'car' || enemy.type === 'van') {
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(enemy.x + enemy.width / 2, enemy.y + 25);
+                ctx.lineTo(enemy.x + enemy.width / 2, enemy.y + enemy.height - 15);
+                ctx.stroke();
+            }
+            
+            // Headlights/taillights
+            ctx.fillStyle = '#FFFF00';
+            ctx.beginPath();
+            ctx.arc(enemy.x + 6, enemy.y + enemy.height - 8, 3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(enemy.x + enemy.width - 6, enemy.y + enemy.height - 8, 3, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Bumper
+            ctx.fillStyle = '#1A1A1A';
+            ctx.fillRect(enemy.x + 2, enemy.y + enemy.height - 5, enemy.width - 4, 4);
+        }
+
+        // Draw power-up
+        function drawPowerUp(powerup) {
+            if (powerup.type === 'coin') {
+                // Gold coin powerup
+                ctx.fillStyle = '#FFD700';
+                ctx.shadowColor = 'rgba(255, 215, 0, 0.8)';
+                ctx.shadowBlur = 15;
+                ctx.beginPath();
+                ctx.arc(powerup.x + powerup.size / 2, powerup.y + powerup.size / 2, powerup.size / 2, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = '#FFA500';
+                ctx.font = 'bold 24px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('⚡', powerup.x + powerup.size / 2, powerup.y + powerup.size / 2);
+                ctx.shadowBlur = 0;
+            } else if (powerup.type === 'shield') {
+                // Shield powerup
+                ctx.fillStyle = '#FF1493';
+                ctx.shadowColor = 'rgba(255, 20, 147, 0.8)';
+                ctx.shadowBlur = 15;
+                ctx.beginPath();
+                ctx.arc(powerup.x + powerup.size / 2, powerup.y + powerup.size / 2, powerup.size / 2, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = '#FFB6C1';
+                ctx.font = 'bold 24px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('🛡️', powerup.x + powerup.size / 2, powerup.y + powerup.size / 2);
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        // Spawn enemy
+        function spawnEnemy() {
+            const types = [
+                { width: 40, height: 65, name: 'car' },
+                { width: 50, height: 75, name: 'van' },
+                { width: 45, height: 80, name: 'truck' },
+                { width: 55, height: 90, name: 'bus' }
+            ];
+            
+            const type = types[Math.floor(Math.random() * types.length)];
+            const lanes = [40, 100, 160, 220, 280, 340, 400, 460];
+            const lane = lanes[Math.floor(Math.random() * lanes.length)];
+            
+            enemies.push({
+                x: lane,
+                y: -type.height,
+                width: type.width,
+                height: type.height,
+                speed: gameSpeed + Math.random() * 1.5,
+                type: type.name
+            });
+        }
+
+        // Spawn power-up
+        function spawnPowerUp() {
+            const lanes = [40, 100, 160, 220, 280, 340, 400, 460];
+            const lane = lanes[Math.floor(Math.random() * lanes.length)];
+            const powerupType = Math.random() < 0.6 ? 'coin' : 'shield';
+            
+            powerups.push({
+                x: lane,
+                y: -30,
+                size: 30,
+                speed: gameSpeed,
+                collected: false,
+                type: powerupType
+            });
+        }
+
+        // Update player movement
+        function updatePlayer() {
+            // Horizontal movement
+            if (keys['ArrowLeft'] || keys['a']) {
+                player.x -= 6;
+            }
+            if (keys['ArrowRight'] || keys['d']) {
+                player.x += 6;
+            }
+
+            // Vertical movement
+            if (keys['ArrowUp'] || keys['w']) {
+                player.speed = Math.min(player.maxSpeed, player.speed + player.acceleration);
+            } else if (keys['ArrowDown'] || keys['s']) {
+                player.speed = Math.max(-player.maxSpeed * 0.5, player.speed - player.acceleration);
+            } else {
+                player.speed *= player.friction;
+            }
+
+            player.y -= player.speed;
+            
+            // Award 1 point per second of forward movement without accelerating
+            if (player.speed > 0 && !(keys['ArrowUp'] || keys['w'])) {
+                pointAccumulator += 1;
+                if (pointAccumulator >= 60) {
+                    score += 1;
+                    pointAccumulator = 0;
+                }
+            } else {
+                pointAccumulator = 0;
+            }
+
+            // Boundary checking
+            if (player.x < 0) player.x = 0;
+            if (player.x + player.width > canvas.width) {
+                player.x = canvas.width - player.width;
+            }
+            if (player.y < 0) player.y = 0;
+            if (player.y + player.height > canvas.height) {
+                player.y = canvas.height - player.height;
+            }
+            
+            // Update shield power timer
+            if (hasShieldPower) {
+                shieldPowerTimer--;
+                if (shieldPowerTimer <= 0) {
+                    hasShieldPower = false;
+                }
+            }
+            
+            // Check collision with barriers (always deadly)
+            if (player.x < 20 || player.x + player.width > canvas.width - 20) {
+                endGame();
+            }
+        }
+
+        // Update enemies
+        function updateEnemies() {
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                enemies[i].y += enemies[i].speed;
+
+                // Remove if off screen
+                if (enemies[i].y > canvas.height) {
+                    enemies.splice(i, 1);
+                    score += 5;
+                    updateLevel();
+                } else {
+                    // Collision detection
+                    if (checkCollision(player, enemies[i])) {
+                        if (hasShieldPower) {
+                            // Despawn the car and add 2 points
+                            score += 2;
+                            enemies.splice(i, 1);
+                        } else {
+                            endGame();
+                        }
+                    }
+                }
+            }
+        }
+
+        // Update power-ups
+        function updatePowerUps() {
+            for (let i = powerups.length - 1; i >= 0; i--) {
+                powerups[i].y += powerups[i].speed;
+
+                // Remove if off screen
+                if (powerups[i].y > canvas.height) {
+                    powerups.splice(i, 1);
+                } else {
+                    // Collision detection with player
+                    if (checkCollision(player, {
+                        x: powerups[i].x,
+                        y: powerups[i].y,
+                        width: powerups[i].size,
+                        height: powerups[i].size
+                    })) {
+                        if (powerups[i].type === 'coin') {
+                            // Clear all enemies and score points for each
+                            const enemyClearBonus = enemies.length * 5;
+                            score += enemyClearBonus;
+                            enemies = [];
+                        } else if (powerups[i].type === 'shield') {
+                            // Activate shield power for 15 seconds (900 frames at 60fps)
+                            hasShieldPower = true;
+                            shieldPowerTimer = 900;
+                        }
+                        powerups.splice(i, 1);
+                    }
+                }
+            }
+        }
+
+        // Collision detection
+        function checkCollision(rect1, rect2) {
+            return rect1.x < rect2.x + rect2.width &&
+                   rect1.x + rect1.width > rect2.x &&
+                   rect1.y < rect2.y + rect2.height &&
+                   rect1.y + rect1.height > rect2.y;
+        }
+
+        // Update level and difficulty
+        function updateLevel() {
+            const newLevel = Math.floor(score / 500) + 1;
+            if (newLevel !== level) {
+                level = newLevel;
+                gameSpeed = 2 + (level - 1) * 0.5;
+                spawnRate = 0.02 + (level - 1) * 0.005;
+            }
+        }
+
+        // Draw road markings
+        function drawRoad() {
+            ctx.strokeStyle = '#FFFF99';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([20, 10]);
+            ctx.beginPath();
+            ctx.moveTo(125, 0);
+            ctx.lineTo(125, canvas.height);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(250, 0);
+            ctx.lineTo(250, canvas.height);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(375, 0);
+            ctx.lineTo(375, canvas.height);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            
+            // Draw grey barriers on sides (like highway rails)
+            ctx.fillStyle = '#888888';
+            ctx.fillRect(0, 0, 20, canvas.height); // Left barrier
+            ctx.fillRect(canvas.width - 20, 0, 20, canvas.height); // Right barrier
+        }
+
+        // Draw game
+        function draw() {
+            // Clear canvas
+            ctx.fillStyle = '#2a2a35';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            drawRoad();
+
+            updatePlayer();
+            updateEnemies();
+            updatePowerUps();
+
+            drawPlayerCar();
+            enemies.forEach(enemy => drawEnemyCar(enemy));
+            powerups.forEach(powerup => drawPowerUp(powerup));
+
+            // Update UI
+            document.getElementById('score').textContent = score;
+            document.getElementById('level').textContent = level;
+            document.getElementById('speed').textContent = (gameSpeed / 2).toFixed(1) + 'x';
+            document.getElementById('highScore').textContent = highScore;
+
+            if (gameActive) {
+                if (Math.random() < spawnRate) {
+                    spawnEnemy();
+                }
+                if (Math.random() < spawnRate * 0.15) {
+                    spawnPowerUp();
+                }
+                requestAnimationFrame(draw);
+            }
+        }
+
+        // End game
+        function endGame() {
+            gameActive = false;
+            document.getElementById('finalScore').textContent = score;
+
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('carGameHighScore', highScore);
+                document.getElementById('newRecord').style.display = 'block';
+            }
+
+            document.getElementById('gameOver').style.display = 'block';
+        }
+
+        // Initialize high score display
+        document.getElementById('highScore').textContent = highScore;
+
+        // Start game function
+        function startGame() {
+            // Hide start screen and show game
+            document.getElementById('startScreen').style.display = 'none';
+            document.getElementById('gameContainer').style.display = 'flex';
+            
+            // Reset game state
+            score = 0;
+            gameActive = true;
+            level = 1;
+            gameSpeed = 2;
+            spawnRate = 0.02;
+            distanceTraveled = 0;
+            pointAccumulator = 0;
+            hasShieldPower = false;
+            shieldPowerTimer = 0;
+            enemies = [];
+            powerups = [];
+            document.getElementById('gameOver').style.display = 'none';
+            document.getElementById('newRecord').style.display = 'none';
+            
+            // Reset player position
+            player.x = canvas.width / 2 - 25;
+            player.y = canvas.height - 80;
+            player.speed = 0;
+            
+            // Start drawing
+            draw();
+        }
+    </script>
+</body>
+</html>
